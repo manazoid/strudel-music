@@ -126,6 +126,7 @@ function update() {
   const bar = Math.floor((pos + 1/take.report.sampleRate) / barSeconds(take.meta)) + 1
   $('bar').textContent = 'Такт ' + pad(Math.min(bars,bar)) + ' / ' + bars
   $('parts').style.setProperty('--cursor', 100 * pos/length + '%')
+  for (const grid of document.querySelectorAll('.grid')) grid.setAttribute('aria-valuenow', Math.min(bars,bar))
   $('clock').textContent = time(t) + ' / ' + time(duration)
   seek.value = t
   $('play').setAttribute('aria-label',audio.paused ? 'Слушать' : 'Пауза')
@@ -134,16 +135,24 @@ function update() {
 function start() {
   audio.play().catch(e => { if(e.name !== 'AbortError') $('message').textContent = 'Не удалось воспроизвести запись. Проверьте файлы рядом со страницей.' })
 }
-function listen(file, seconds) {
+// timeupdate can trail actual playback by a fraction of a beat. Sample the
+// live media clock before changing src, including during solo and A/B switches.
+function position() {
+  return mode === 'seam.wav' || mode === 'gameplay.wav' ? musicTime : audio.currentTime
+}
+function listen(file, seconds = position()) {
   const playing = !audio.paused
+  const sameClip = file === mode && (file === 'seam.wav' || file === 'gameplay.wav')
+  const clipTime = sameClip ? audio.currentTime : 0
   mode = file
   $('message').textContent = ''
   const length = take.meta.bars*barSeconds(take.meta)
   const clip = file === 'seam.wav' || file === 'gameplay.wav'
   duration = clip ? (file === 'seam.wav' ? Math.min(length*2,4) : 8) : length
   seek.max = duration
+  musicTime = seconds % length
   audio.src = take.path + file
-  audio.currentTime = seconds ?? (clip ? 0 : musicTime % length)
+  audio.currentTime = clip ? clipTime % duration : musicTime
   document.querySelectorAll('[data-file]').forEach(b => b.setAttribute('aria-pressed', b.dataset.file === file))
   if (playing) start()
   update()
@@ -156,7 +165,7 @@ function jump(bar) {
 }
 function select(index) {
   const next = takes[index]
-  if (take) musicTime *= barSeconds(next.meta) / barSeconds(take.meta)
+  const at = take ? position() * barSeconds(next.meta) / barSeconds(take.meta) : 0
   take = next
   const {meta,report} = take
   $('parts').style.setProperty('--bars',meta.bars)
@@ -193,7 +202,19 @@ function select(index) {
     row.append(b)
     const grid = document.createElement('div')
     grid.className = 'grid'
-    grid.setAttribute('aria-hidden','true')
+    grid.tabIndex = 0
+    grid.setAttribute('role','slider')
+    grid.setAttribute('aria-label','Перейти к такту · ' + name)
+    grid.setAttribute('aria-valuemin',1)
+    grid.setAttribute('aria-valuemax',meta.bars)
+    grid.onkeydown = e => {
+      const current = Number(grid.getAttribute('aria-valuenow')) - 1
+      const next = { ArrowRight: current+1, ArrowUp: current+1, ArrowLeft: current-1,
+        ArrowDown: current-1, Home: 0, End: meta.bars-1 }[e.key]
+      if (!Number.isInteger(next)) return
+      e.preventDefault()
+      jump(Math.max(0, Math.min(meta.bars-1, next)))
+    }
     const counts = report.render.perBar[i], max = Math.max(...counts)
     for (const [k,count] of counts.entries()) {
       const cell = document.createElement('i')
@@ -201,7 +222,10 @@ function select(index) {
       cell.title = 'Такт ' + (k+1) + ' · ' + count
       grid.append(cell)
     }
-    grid.onclick = e => jump(Math.min(meta.bars-1, Math.floor((e.clientX-grid.getBoundingClientRect().left)/grid.offsetWidth*meta.bars)))
+    grid.onclick = e => {
+      const {left,width} = grid.getBoundingClientRect()
+      jump(Math.min(meta.bars-1, Math.max(0, Math.floor((e.clientX-left)/width*meta.bars))))
+    }
     row.append(grid)
     if (take.stems) {
       const link = document.createElement('a')
@@ -231,7 +255,7 @@ function select(index) {
     footer.append(a)
   }
   const available = Array.from(document.querySelectorAll('[data-file]')).some(b=>b.dataset.file === mode)
-  listen(available ? mode : 'master.wav')
+  listen(available ? mode : 'master.wav', at)
 }
 if (takes.length > 1) takes.forEach((t,i) => {
   const duplicate = takes.some(other => other !== t && other.meta.title === t.meta.title)

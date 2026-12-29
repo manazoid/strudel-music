@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // Use a local Chrome if possible. Only fetch a browser when a score actually needs it.
-async function launch() {
+export async function launch() {
   const options = { headless: true, chromiumSandbox: true }
   if (process.env.CHROME_PATH)
     return chromium.launch({ ...options, executablePath: process.env.CHROME_PATH })

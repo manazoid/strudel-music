@@ -142,19 +142,7 @@ export async function doctor() {
   }
 }
 
-export const help = [
-  'strudel-music                    Start the local MCP server on stdio',
-  '  setup [codex | claude | --json] Check the runtime and register it (default Codex) or print MCP config',
-  '  doctor                         Run a four-second test render',
-  '  analyze INPUT... --out profile.json [--seconds 180] [--limit N]',
-  '  check SCORE.strudel [--against PREVIOUS.strudel]',
-  '  render SCORE.strudel --out NEW_DIR [--stems] [--lufs=-18 | --match TAKE_DIR] [--fx-dir DIR] [--profile profile.json]',
-  '  review TAKE_DIR... --out NEW_FILE.html',
-  'Each trusted score needs a matching .json brief.',
-].join('\n')
-
-export async function cli([command, ...args]) {
-  if (command === '--help' || command === '-h') return console.log(help)
+export async function cli([command, ...args], help = 'Run strudel-music --help for usage') {
   if (command === 'doctor' && !args.length) return console.log(JSON.stringify(await doctor(), null, 2))
   const options = {}
   const fields = { analyze: ['out','seconds','limit'], check: ['against'],
@@ -188,9 +176,11 @@ export async function cli([command, ...args]) {
   }
   const gainDb = v.match === undefined ? undefined : json(join(v.match, 'report.json')).gainDb
   if (v.match !== undefined && !Number.isFinite(gainDb)) throw Error('Missing gain in previous report')
+  const profile = v.profile === undefined ? undefined : json(v.profile).summary
+  if (v.profile !== undefined && !profile?.quartiles) throw Error('Use a profile produced by analyze')
   const report = await produce(score, resolve(v.out), {
     stems: v.stems, lufs: number(v.lufs), fxDir: v['fx-dir'] && resolve(v['fx-dir']),
-    profile: v.profile && json(v.profile).summary, gainDb,
+    profile, gainDb,
   })
   console.log(report.ogg.lufs + ' LUFS · ' + report.ogg.truePeakDbtp + ' dBTP · ' + report.ogg.frames + ' frames')
   for (const warning of report.warnings) console.warn(warning)

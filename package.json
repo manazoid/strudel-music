@@ -1,11 +1,11 @@
 {
   "name": "strudel-music",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Local MCP server for composing, editing and rendering game music with Strudel",
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node server.mjs doctor"
+    "test": "node server.mjs test"
   },
   "engines": {
     "node": ">=22.12.0"
