@@ -5,10 +5,12 @@
 ## Установка в Codex одной командой
 
 ```sh
-npx -y github:manazoid/strudel-music setup
+npx -y --allow-git=root github:manazoid/strudel-music setup
 ```
 
-Нужны [Node.js](https://nodejs.org/) 22.12+ с npm, Git и команда `codex` в терминале. Открой новую сессию Codex после установки. Отдельный навык и ключ для музыкального сервиса не нужны.
+Нужны [Node.js](https://nodejs.org/) 22.12+ с npm, Git и команда `codex` в терминале. Флаг [`--allow-git=root`](https://docs.npmjs.com/cli/v12/using-npm/config/#allow-git) разрешает npm 12 получить этот пакет из GitHub на время команды. Отдельный навык и ключ для музыкального сервиса не нужны.
+
+Открой новую сессию Codex и попробуй два запроса подряд.
 
 > Сделай спокойную петлю для игры про ночной сад. 16 тактов, 96 BPM, мягкий бас и редкие деревянные щелчки. Оставь место для игровых звуков. Дай послушать петлю и стык.
 
@@ -42,13 +44,13 @@ npx -y github:manazoid/strudel-music setup
 Для Claude Code с установленной командой `claude` выполни
 
 ```sh
-npx -y github:manazoid/strudel-music setup claude
+npx -y --allow-git=root github:manazoid/strudel-music setup claude
 ```
 
 Для другого клиента с поддержкой MCP по stdio получи готовый JSON. Команда выведет настройки, которые можно добавить в конфигурацию клиента.
 
 ```sh
-npx -y github:manazoid/strudel-music setup --json
+npx -y --allow-git=root github:manazoid/strudel-music setup --json
 ```
 
 Сервер передаёт агенту инструкции при подключении. Инструмент `guide` даёт рабочий пример. Доступны `doctor`, `analyze_references`, `check_score`, `render`, `open_take`, `audition` и `review`. Музыку сочиняет выбранная в клиенте модель. Сервер не переключает модель и режим рассуждения.
