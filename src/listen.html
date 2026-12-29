@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strudel Music · Прослушивание</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#203b34;--muted:#576961;--line:#c9cfc1;--paper:#f7f5eb;--accent:#bb4023}
+body{margin:0 auto;padding:30px 24px 60px;max-width:980px;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header,nav,footer,.row,#transport{display:flex;align-items:center;gap:12px}
+header{padding-bottom:18px;border-bottom:1px solid var(--ink);font-weight:750;letter-spacing:-.4px}
+header span,#bar{margin-left:auto}
+header span,#bar,#clock,#summary,footer,.number{font:13px/1.45 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+header span{letter-spacing:.1em}
+h1{font:500 clamp(31px,5.7vw,53px)/1.07 Georgia,serif;letter-spacing:-.04em;margin:28px 0 12px;overflow-wrap:anywhere}
+h2{font-size:17px;margin:26px 0 8px}
+p{margin:0 0 20px;max-width:74ch;color:var(--muted)}
+button,a{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{border:0;background:transparent;padding:7px 12px;border-radius:6px;min-height:38px;font-size:14px;font-weight:600}
+button:hover{background:#e8e9db}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid #d87c39;outline-offset:3px}
+nav,footer{flex-wrap:wrap}
+nav{gap:4px}
+#versions:not(:empty){margin-top:20px}
+#versions button{border:1px solid var(--line);max-width:100%;overflow-wrap:anywhere}
+#transport{margin:12px 0 10px;padding:12px 0;border-block:1px solid var(--line)}
+#play{display:grid;place-items:center;min-width:52px;min-height:52px;border-radius:50%;background:var(--accent);color:white}
+#play:hover{background:#98331b}
+#play svg{width:24px;fill:currentColor}
+#seek{width:100%;min-width:60px;margin:0;height:32px;accent-color:var(--accent);cursor:pointer}
+#clock,#bar{white-space:nowrap}
+#repeat{font-size:22px;line-height:1}
+#sections{margin:6px 0 18px}
+#sections button{color:var(--muted);padding:4px 8px}
+.number{color:var(--accent);font-weight:bold;margin-right:6px}
+.row{margin:5px 0;gap:8px}
+.part{display:block;width:112px;flex-shrink:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;padding:6px 8px}
+.stem{display:grid;place-items:center;min-width:32px;height:34px;text-decoration:none;font-size:18px;border-radius:4px}
+.stem:hover{background:#e8e9db}
+.part::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--color)}
+.grid{display:flex;gap:min(2px,calc(30% / var(--bars)));flex:1;min-width:0;cursor:crosshair;height:32px;position:relative}
+.grid i{flex:1;background:var(--color);border-radius:3px}
+.grid::after{position:absolute;content:"";left:var(--cursor);height:calc(100% + 6px);top:-3px;border-left:2px solid #172e27;pointer-events:none}
+#parts{margin-bottom:10px}
+#hint{font-size:14px}
+details{margin-top:24px}
+summary{cursor:pointer;font-weight:600}
+pre{white-space:pre;overflow:auto;background:#203b34;color:#fff9e8;padding:18px;border-radius:6px;max-height:400px;font:13px/1.6 ui-monospace,Menlo,monospace}
+#copy{background:var(--ink);color:white;margin-top:12px}
+#summary{padding-top:18px;border-top:1px solid var(--line);color:var(--muted)}
+footer{margin-top:12px;gap:17px}
+a{text-underline-offset:4px}
+#message{font-size:14px;color:var(--accent)}
+@media(max-width:600px){
+ body{padding:18px 14px 36px}header span{font-size:11px}
+ p{font-size:14px}button{padding:7px 9px}
+ #transport{gap:8px;flex-wrap:wrap}#seek{flex:1}#clock{order:4;flex-basis:100%}
+ #play{min-width:44px;min-height:44px}#bar{font-size:12px}
+ .part{width:84px;font-size:12px;padding:5px 2px}.grid{gap:min(1px,calc(30% / var(--bars)))}
+ #sections button{font-size:12px;padding:4px}#versions button{font-size:13px}
+}
+@media(max-width:410px){
+ #versions button{flex-basis:100%;text-align:left}
+ #modes{display:grid;grid-template-columns:repeat(2,1fr)}
+ #modes:has(:only-child),#modes:has(:nth-child(3):last-child){display:flex}
+}
+</style>
+<header>
+<svg width="35" height="32" viewBox="0 0 35 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+<path d="M3 14v4m5-9v14m5-20v26m10-21v16m5-12v8m5-6v4"/>
+<path d="M18 5v22" stroke="var(--accent)"/></svg>
+Strudel Music <span>ПРОСЛУШИВАНИЕ</span>
+</header>
+<nav id="versions" aria-label="Варианты"></nav>
+<h1></h1>
+<p id="brief"></p>
+<nav id="modes" aria-label="Записи"></nav>
+<audio id="sound" preload="auto" loop></audio>
+<div id="transport">
+  <button id="play" aria-label="Слушать"><svg viewBox="0 0 24 24"><path d="M6 3L22 12 6 21Z"/></svg></button>
+  <span id="clock"></span>
+  <input id="seek" type="range" min="0" value="0" step="0.01" aria-label="Позиция в записи">
+  <span id="bar"></span>
+  <button id="repeat" aria-label="Зациклить" title="Зациклить" aria-pressed="true">↻</button>
+</div>
+<div id="message" role="status"></div>
+<nav id="sections" aria-label="Перейти к разделу"></nav>
+<h2>Партии</h2>
+<div id="parts"></div>
+<p id="hint"></p>
+<div id="summary"></div>
+<div id="warnings" role="status"></div>
+<footer></footer>
+<details>
+  <summary>Партитура Strudel</summary>
+  <button id="copy">Скопировать код</button>
+  <pre tabindex="0" id="score"></pre>
+</details>
+<script>
+const takes = /*TAKES*/
+const $ = id => document.getElementById(id)
+const audio = $('sound'), seek = $('seek')
+const pad = n => String(n).padStart(2, '0')
+const time = s => Math.floor(s/60) + ':' + pad(Math.floor(s%60))
+const barSeconds = meta => (meta.beatsPerBar ?? 4)*60/meta.bpm
+const colors = ['#41786a','#b55530','#da962f','#497da0','#986083','#7c8b3d']
+let take, mode, duration, musicTime = 0
+
+function button(parent, text, action) {
+  const b = document.createElement('button')
+  b.textContent = text
+  b.onclick = action
+  $(parent).append(b)
+  return b
+}
+function update() {
+  const { bars } = take.meta
+  const t = audio.currentTime
+  const length = bars*barSeconds(take.meta)
+  let pos = t
+  if (mode === 'seam.wav') pos += length - duration/2
+  if (mode !== 'seam.wav' && mode !== 'gameplay.wav') musicTime = t
+  pos = audio.ended && mode !== 'seam.wav' && mode !== 'gameplay.wav' ? length - .00001 : pos % length
+  $('bar').textContent = 'Такт ' + pad(Math.min(bars,Math.floor(pos/length*bars + 1e-7)+1)) + ' / ' + bars
+  $('parts').style.setProperty('--cursor', 100 * pos/length + '%')
+  $('clock').textContent = time(t) + ' / ' + time(duration)
+  seek.value = t
+  $('play').setAttribute('aria-label',audio.paused ? 'Слушать' : 'Пауза')
+  $('play').querySelector('path').setAttribute('d',audio.paused ? 'M6 3L22 12 6 21Z' : 'M5 4H10V20H5ZM14 4H19V20H14Z')
+}
+function start() {
+  audio.play().catch(e => { if(e.name !== 'AbortError') $('message').textContent = 'Не удалось воспроизвести запись. Проверьте файлы рядом со страницей.' })
+}
+function listen(file, seconds) {
+  const playing = !audio.paused
+  mode = file
+  $('message').textContent = ''
+  const length = take.meta.bars*barSeconds(take.meta)
+  const clip = file === 'seam.wav' || file === 'gameplay.wav'
+  duration = clip ? (file === 'seam.wav' ? Math.min(length*2,4) : 8) : length
+  seek.max = duration
+  audio.src = take.path + file
+  audio.currentTime = seconds ?? (clip ? 0 : musicTime % length)
+  document.querySelectorAll('[data-file]').forEach(b => b.setAttribute('aria-pressed', b.dataset.file === file))
+  if (playing) start()
+  update()
+}
+function jump(bar) {
+  const sec = bar*barSeconds(take.meta)
+  if (mode === 'seam.wav' || mode === 'gameplay.wav') listen('master.wav', sec)
+  else audio.currentTime = sec
+  update()
+}
+function select(index) {
+  const next = takes[index]
+  if (take) musicTime *= barSeconds(next.meta) / barSeconds(take.meta)
+  take = next
+  const {meta,report} = take
+  $('parts').style.setProperty('--bars',meta.bars)
+  document.title = meta.title + ' · Strudel Music'
+  document.querySelector('h1').textContent = meta.title
+  $('brief').textContent = meta.brief
+  $('score').textContent = take.code
+  $('copy').textContent = 'Скопировать код'
+  Array.from($('versions').children).forEach((b,i) => b.setAttribute('aria-pressed', i === index))
+  for (const id of ['parts','modes','sections']) $(id).replaceChildren()
+  function track(id, name, file) {
+    const b = button(id,name,()=>listen(mode === file && id === 'parts' ? 'master.wav' : file))
+    b.dataset.file = file
+    return b
+  }
+  track('modes','Мастер','master.wav')
+  track('modes','Петля · Ogg','loop.ogg')
+  track('modes','Стык','seam.wav')
+  if(take.gameplay) track('modes','С эффектами','gameplay.wav')
+  for(const section of meta.sections ?? []) {
+    const b = button('sections',section.name,()=>jump(section.bar-1))
+    const n = document.createElement('span')
+    n.textContent = pad(section.bar)
+    n.className = 'number'
+    b.prepend(n)
+  }
+  meta.layers.forEach((name, i) => {
+    const row = document.createElement('div')
+    row.style.setProperty('--color',colors[i%colors.length])
+    row.className = 'row'
+    const b = take.stems ? track('parts',name,'stems/'+name+'.wav') : document.createElement('span')
+    b.className = 'part'
+    b.title = b.textContent = name
+    row.append(b)
+    const grid = document.createElement('div')
+    grid.className = 'grid'
+    grid.setAttribute('aria-hidden','true')
+    const counts = report.render.perBar[i], max = Math.max(...counts)
+    for (const [k,count] of counts.entries()) {
+      const cell = document.createElement('i')
+      cell.style.opacity = count ? 0.26+0.74*count/max : 0.06
+      cell.title = 'Такт ' + (k+1) + ' · ' + count
+      grid.append(cell)
+    }
+    grid.onclick = e => jump(Math.min(meta.bars-1, Math.floor((e.clientX-grid.getBoundingClientRect().left)/grid.offsetWidth*meta.bars)))
+    row.append(grid)
+    if (take.stems) {
+      const link = document.createElement('a')
+      link.className = 'stem'
+      link.href = take.path + b.dataset.file
+      link.download = name + '.wav'
+      link.title = 'Скачать ' + link.download
+      link.setAttribute('aria-label',link.title)
+      link.textContent = '↓'
+      row.append(link)
+    }
+    $('parts').append(row)
+  })
+  $('hint').textContent = (take.stems ? 'Нажмите на имя партии для соло, повторно — для всего микса. ' : '') +
+    'Нажмите на ячейку, чтобы перейти к такту. Чем насыщеннее цвет, тем плотнее партия.'
+  $('summary').textContent = [meta.bpm+' BPM','48 кГц', report.ogg.lufs+' LUFS',report.ogg.truePeakDbtp+' dBTP', report.render.events+' событий'].join('  ·  ')
+  const notices = [...report.warnings]
+  if (!report.render.repeats) notices.push('При повторе код меняет события. В файл записан первый проход.')
+  $('warnings').textContent = notices.join(' ')
+  const footer = document.querySelector('footer')
+  footer.replaceChildren()
+  for (const [file,label] of [['score.strudel','Код Strudel'],['score.json','Бриф JSON'],['master.wav','WAV'],['loop.ogg','Ogg'],['preview.mp3','MP3'],['report.json','Отчёт']]) {
+    const a = document.createElement('a')
+    a.href = take.path + file
+    a.textContent = label
+    if(file !== 'report.json') a.download = file
+    footer.append(a)
+  }
+  const available = Array.from(document.querySelectorAll('[data-file]')).some(b=>b.dataset.file === mode)
+  listen(available ? mode : 'master.wav')
+}
+if (takes.length > 1) takes.forEach((t,i) => {
+  const duplicate = takes.some(other => other !== t && other.meta.title === t.meta.title)
+  button('versions',pad(i+1) + ' · ' + t.meta.title + (duplicate ? ' / ' + t.label : ''),()=>select(i))
+})
+$('play').onclick = () => audio.paused ? start() : audio.pause()
+$('repeat').onclick = () => $('repeat').setAttribute('aria-pressed',audio.loop = !audio.loop)
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(take.code)
+    $('copy').textContent = 'Код скопирован'
+  } catch {
+    window.getSelection().selectAllChildren($('score'))
+    $('copy').textContent = 'Код выделен. Скопируйте его с клавиатуры'
+  }
+}
+seek.oninput = () => { audio.currentTime = Number(seek.value); update() }
+audio.ontimeupdate = audio.onplay = audio.onpause = audio.onloadedmetadata = update
+audio.onerror = () => $('message').textContent = 'Запись недоступна. Проверьте формат и путь к файлу.'
+document.onkeydown = e => {
+  if(e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('play').click() }
+}
+select(0)
+</script>
+</html>
