@@ -122,7 +122,9 @@ function update() {
   if (mode === 'seam.wav') pos += length - duration/2
   if (mode !== 'seam.wav' && mode !== 'gameplay.wav') musicTime = t
   pos = audio.ended && mode !== 'seam.wav' && mode !== 'gameplay.wav' ? length - .00001 : pos % length
-  $('bar').textContent = 'Такт ' + pad(Math.min(bars,Math.floor(pos/length*bars + 1e-7)+1)) + ' / ' + bars
+  // Browsers round seeks to microseconds. Allow one sample at a bar boundary.
+  const bar = Math.floor((pos + 1/take.report.sampleRate) / barSeconds(take.meta)) + 1
+  $('bar').textContent = 'Такт ' + pad(Math.min(bars,bar)) + ' / ' + bars
   $('parts').style.setProperty('--cursor', 100 * pos/length + '%')
   $('clock').textContent = time(t) + ' / ' + time(duration)
   seek.value = t

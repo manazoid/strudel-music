@@ -83,7 +83,8 @@ function summary(dir, report) {
   const names = ['listen.html', 'preview.mp3', 'loop.ogg', 'score.strudel', 'score.json', 'master.wav',
     'report.json', 'seam.wav', 'gameplay.wav', 'stems']
   return { ok: report.ok, repeats: report.render.repeats, seconds: report.ogg.frames / report.sampleRate,
-    events: report.render.events, gainDb: report.gainDb, ogg: report.ogg, measured: report.measured,
+    events: report.render.events, gainDb: report.gainDb, gainMode: report.gainMode,
+    targetLufs: report.targetLufs, ogg: report.ogg, measured: report.measured,
     warnings: report.warnings, files: names.map(n => join(dir, n)).filter(p => existsSync(p)) }
 }
 

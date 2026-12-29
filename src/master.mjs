@@ -144,9 +144,8 @@ export function master(rawPath, outDir, { lufs = -18, fxDir, gainDb } = {}) {
       continue
     }
     warnings.push(...seamWarnings)
-    if (Math.abs(mix.lufs - lufs) > 0.3) warnings.push(fixed
-      ? 'Fixed gain preserved. Loudness differs from the target.'
-      : 'Target loudness missed. Check available peak headroom and mix dynamics.')
+    if (!fixed && Math.abs(mix.lufs - lufs) > 0.3)
+      warnings.push('Target loudness missed. Check available peak headroom and mix dynamics.')
     if (Math.abs(ogg.lufs - mix.lufs) > 1) throw Error('Vorbis loudness differs from master by more than 1 LU')
     ogg.seam = checkSeam(loop, 'OGG', warnings)
     const half = Math.min(2 * RATE * 2, loop.length)
@@ -155,7 +154,8 @@ export function master(rawPath, outDir, { lufs = -18, fxDir, gainDb } = {}) {
     seam.set(loop.subarray(0, half), half)
     writeWav(join(outDir, 'seam.wav'), seam)
     if (fxDir) writeWav(join(outDir, 'gameplay.wav'), gameplay(loop, fxDir))
-    return { ok: true, gainDb, targetLufs: lufs, sampleRate: RATE, warnings, errors: [],
+    return { ok: true, gainDb, gainMode: fixed ? 'fixed' : 'normalize',
+      targetLufs: fixed ? null : lufs, sampleRate: RATE, warnings, errors: [],
       raw, master: mix, ogg, mp3, encoder: 'ffmpeg/libvorbis' }
   }
 }

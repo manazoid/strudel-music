@@ -27,7 +27,7 @@ function barRanges(numbers) {
 }
 
 function compare(meta, info, old, prev) {
-  const changes = []
+  const changes = [], mixEdits = []
   for (const [field, fallback] of [['bars'], ['bpm'], ['beatsPerBar', 4], ['seed', 1729]]) {
     const from = old[field] ?? fallback
     const to = meta[field] ?? fallback
@@ -40,19 +40,41 @@ function compare(meta, info, old, prev) {
       changes.push(name + (a ? ' removed' : ' added'))
       continue
     }
-    const changed = [], balance = []
+    const changed = [], balance = [], controls = new Set(), deltas = new Set()
+    let edits = 0
     const withoutMix = bar => bar?.map(([at, duration, params]) =>
       [at, duration, params.filter(([key]) => !['gain', 'postgain', 'pan'].includes(key))])
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
       if (JSON.stringify(a[i]) === JSON.stringify(b[i])) continue
-      if (JSON.stringify(withoutMix(a[i])) === JSON.stringify(withoutMix(b[i]))) balance.push(i + 1)
-      else changed.push(i + 1)
+      if (JSON.stringify(withoutMix(a[i])) !== JSON.stringify(withoutMix(b[i]))) {
+        changed.push(i + 1)
+        continue
+      }
+      balance.push(i + 1)
+      for (const [j, event] of a[i].entries()) {
+        const from = Object.fromEntries(event[2]), to = Object.fromEntries(b[i][j][2])
+        const keys = ['gain','postgain','pan'].filter(key => JSON.stringify(from[key]) !== JSON.stringify(to[key]))
+        if (!keys.length) continue
+        edits++
+        for (const key of keys) {
+          controls.add(key)
+          if (key === 'pan') continue
+          const ratio = to[key] / from[key]
+          deltas.add(Number.isFinite(ratio) && ratio > 0 ? Math.round(2000 * Math.log10(ratio)) / 100 : null)
+        }
+      }
     }
     if (changed.length) changes.push(name + ' changed bars ' + barRanges(changed))
-    if (balance.length) changes.push(name + ' gain/pan only in bars ' + barRanges(balance))
+    if (balance.length) {
+      const bars = barRanges(balance)
+      changes.push(name + ' gain/pan only in bars ' + bars)
+      const edit = { layer: name, bars, events: edits, controls: [...controls] }
+      if (controls.size === 1 && deltas.size === 1 && !deltas.has(null)) edit.gainChangeDb = [...deltas][0]
+      mixEdits.push(edit)
+    }
     if (!changed.length && !balance.length) changes.push(name + ' unchanged events')
   }
-  return changes
+  return { changes, mixEdits }
 }
 
 export async function checkScore(score, against) {
@@ -60,7 +82,7 @@ export async function checkScore(score, against) {
   const { parts, ...info } = result
   if (against) {
     const prev = await render({ ...against, check: true })
-    info.changes = compare(score.meta, result, against.meta, prev)
+    Object.assign(info, compare(score.meta, result, against.meta, prev))
   }
   info.seconds = info.frames / info.rate
   if (!info.repeats) info.warning = 'Events change on pass two. The export freezes pass one. Check the last bar.'
